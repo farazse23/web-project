@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyOS — Student Productivity Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ── LOADER ── -->
+  <div id="loader" class="loader" aria-label="Loading" role="status">
+    <div class="loader__ring"></div>
+    <span class="loader__text">StudyOS</span>
+  </div>
+
+  <!-- ── TOAST CONTAINER ── -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ── MODAL ── -->
+  <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <button class="modal__close" id="modal-close" aria-label="Close modal">&times;</button>
+      <h2 class="modal__title" id="modal-title">Add New Task</h2>
+      <form id="task-form" class="task-form" novalidate>
+        <div class="form-group">
+          <label for="task-title">Task Title <span aria-hidden="true">*</span></label>
+          <input type="text" id="task-title" placeholder="e.g. Read Chapter 5" autocomplete="off" required />
+          <span class="form-error" id="err-title"></span>
+        </div>
+        <div class="form-group">
+          <label for="task-subject">Subject</label>
+          <select id="task-subject">
+            <option value="">— Select subject —</option>
+            <option value="Math">Mathematics</option>
+            <option value="CS">Computer Science</option>
+            <option value="Physics">Physics</option>
+            <option value="Literature">Literature</option>
+            <option value="History">History</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="task-due">Due Date <span aria-hidden="true">*</span></label>
+          <input type="date" id="task-due" required />
+          <span class="form-error" id="err-due"></span>
+        </div>
+        <div class="form-group">
+          <label for="task-priority">Priority</label>
+          <div class="priority-btns" id="task-priority">
+            <button type="button" class="pri-btn pri-btn--low active" data-pri="low">Low</button>
+            <button type="button" class="pri-btn pri-btn--mid" data-pri="mid">Medium</button>
+            <button type="button" class="pri-btn pri-btn--high" data-pri="high">High</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-notes">Notes</label>
+          <textarea id="task-notes" rows="3" placeholder="Optional notes…"></textarea>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full">Add Task</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── APP SHELL ── -->
+  <div class="app" id="app">
+
+    <!-- SIDEBAR NAV -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar__brand">
+        <span class="brand-icon" aria-hidden="true">◈</span>
+        <span class="brand-name">StudyOS</span>
+      </div>
+
+      <nav class="sidebar__nav" role="navigation">
+        <ul class="nav-list" role="list">
+          <li><button class="nav-item active" data-page="home" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">⌂</span>
+            <span class="nav-label">Dashboard</span>
+          </button></li>
+          <li><button class="nav-item" data-page="tasks">
+            <span class="nav-icon" aria-hidden="true">✓</span>
+            <span class="nav-label">Tasks</span>
+          </button></li>
+          <li><button class="nav-item" data-page="progress">
+            <span class="nav-icon" aria-hidden="true">◎</span>
+            <span class="nav-label">Progress</span>
+          </button></li>
+          <li><button class="nav-item" data-page="pomodoro">
+            <span class="nav-icon" aria-hidden="true">◷</span>
+            <span class="nav-label">Pomodoro</span>
+          </button></li>
+          <li><button class="nav-item" data-page="settings">
+            <span class="nav-icon" aria-hidden="true">⚙</span>
+            <span class="nav-label">Settings</span>
+          </button></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar__footer">
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">
+          <span class="theme-toggle__icon" aria-hidden="true">◑</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- TOP BAR (mobile) -->
+    <header class="topbar" role="banner">
+      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+        <span></span><span></span><span></span>
+      </button>
+      <span class="topbar__title" id="topbar-title">Dashboard</span>
+      <button class="theme-toggle theme-toggle--mobile" id="theme-toggle-mobile" aria-label="Toggle theme">◑</button>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main" id="main-content">
+
+      <!-- ════ PAGE: HOME ════ -->
+      <section class="page active" id="page-home" aria-label="Dashboard home">
+        <div class="page-header reveal">
+          <div>
+            <h1 class="page-title">Good morning, Scholar <span aria-hidden="true">✦</span></h1>
+            <p class="page-subtitle" id="home-date">Loading date…</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--primary" id="open-add-task">+ New Task</button>
+          </div>
+        </div>
+
+        <!-- STATS ROW -->
+        <div class="stats-grid reveal">
+          <article class="stat-card">
+            <span class="stat-card__icon" aria-hidden="true">📋</span>
+            <div class="stat-card__body">
+              <span class="stat-card__num" id="stat-total">0</span>
+              <span class="stat-card__label">Total Tasks</span>
+            </div>
+          </article>
+          <article class="stat-card stat-card--accent">
+            <span class="stat-card__icon" aria-hidden="true">✅</span>
+            <div class="stat-card__body">
+              <span class="stat-card__num" id="stat-done">0</span>
+              <span class="stat-card__label">Completed</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-card__icon" aria-hidden="true">⏳</span>
+            <div class="stat-card__body">
+              <span class="stat-card__num" id="stat-pending">0</span>
+              <span class="stat-card__label">Pending</span>
+            </div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-card__icon" aria-hidden="true">🔥</span>
+            <div class="stat-card__body">
+              <span class="stat-card__num" id="stat-streak">0</span>
+              <span class="stat-card__label">Day Streak</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- OVERALL PROGRESS -->
+        <article class="card reveal" aria-label="Overall completion">
+          <div class="card__header">
+            <h2 class="card__title">Overall Completion</h2>
+            <span class="card__meta" id="completion-pct">0%</span>
+          </div>
+          <div class="progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overall-bar-wrap">
+            <div class="progress-bar" id="overall-bar"></div>
+          </div>
+        </article>
+
+        <!-- UPCOMING TASKS PREVIEW -->
+        <article class="card reveal" aria-label="Upcoming tasks">
+          <div class="card__header">
+            <h2 class="card__title">Upcoming Tasks</h2>
+            <button class="btn btn--ghost btn--sm" data-page="tasks">View all</button>
+          </div>
+          <ul class="task-preview-list" id="task-preview-list" role="list">
+            <li class="empty-state">No tasks yet — add your first one!</li>
+          </ul>
+        </article>
+
+        <!-- SUBJECT BREAKDOWN -->
+        <article class="card reveal" aria-label="Subject progress">
+          <div class="card__header">
+            <h2 class="card__title">Subject Breakdown</h2>
+          </div>
+          <div id="subject-breakdown" class="subject-breakdown"></div>
+        </article>
+      </section>
+
+      <!-- ════ PAGE: TASKS ════ -->
+      <section class="page" id="page-tasks" aria-label="Task manager" hidden>
+        <div class="page-header reveal">
+          <div>
+            <h1 class="page-title">Task Manager</h1>
+            <p class="page-subtitle">Organise, prioritise, conquer.</p>
+          </div>
+          <button class="btn btn--primary" id="open-add-task-2">+ New Task</button>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filter-bar reveal" role="group" aria-label="Filter tasks">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="done">Completed</button>
+          <button class="filter-btn" data-filter="high">High Priority</button>
+        </div>
+
+        <div class="task-list" id="task-list" role="list">
+          <div class="empty-state empty-state--lg">
+            <span aria-hidden="true">📝</span>
+            <p>Your task list is empty.</p>
+            <button class="btn btn--primary" id="open-add-task-3">Add your first task</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════ PAGE: PROGRESS ════ -->
+      <section class="page" id="page-progress" aria-label="Study progress" hidden>
+        <div class="page-header reveal">
+          <div>
+            <h1 class="page-title">Study Progress</h1>
+            <p class="page-subtitle">Track how far you've come.</p>
+          </div>
+        </div>
+
+        <div class="progress-grid">
+          <!-- Subject cards -->
+          <article class="card reveal" aria-label="Progress by subject">
+            <h2 class="card__title">By Subject</h2>
+            <div id="subject-progress-list" class="subject-progress-list"></div>
+          </article>
+
+          <!-- Weekly chart -->
+          <article class="card reveal" aria-label="Weekly study hours">
+            <h2 class="card__title">Weekly Study Hours</h2>
+            <div class="week-chart" id="week-chart" aria-label="Bar chart of study hours per day"></div>
+            <div class="week-labels" aria-hidden="true">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+              <span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </article>
+
+          <!-- Milestones -->
+          <article class="card reveal" aria-label="Achievement milestones">
+            <h2 class="card__title">Milestones</h2>
+            <ul class="milestone-list" id="milestone-list" role="list"></ul>
+          </article>
+
+          <!-- Study log -->
+          <article class="card reveal" aria-label="Study log">
+            <h2 class="card__title">Log Study Session</h2>
+            <form id="study-log-form" class="study-log-form" novalidate>
+              <div class="form-group">
+                <label for="log-subject">Subject</label>
+                <select id="log-subject">
+                  <option value="">— Select —</option>
+                  <option>Math</option>
+                  <option>CS</option>
+                  <option>Physics</option>
+                  <option>Literature</option>
+                  <option>History</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="log-hours">Hours studied</label>
+                <input type="number" id="log-hours" min="0.5" max="12" step="0.5" placeholder="e.g. 2" />
+              </div>
+              <button type="submit" class="btn btn--primary btn--full">Log Session</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- ════ PAGE: POMODORO ════ -->
+      <section class="page" id="page-pomodoro" aria-label="Pomodoro timer" hidden>
+        <div class="page-header reveal">
+          <div>
+            <h1 class="page-title">Pomodoro Timer</h1>
+            <p class="page-subtitle">Focus in 25-minute bursts.</p>
+          </div>
+        </div>
+
+        <div class="pomodoro-layout">
+          <article class="card pomodoro-card reveal" aria-label="Timer">
+            <div class="pom-mode-tabs" role="tablist">
+              <button class="pom-tab active" role="tab" aria-selected="true" data-mode="work">Focus</button>
+              <button class="pom-tab" role="tab" aria-selected="false" data-mode="short">Short Break</button>
+              <button class="pom-tab" role="tab" aria-selected="false" data-mode="long">Long Break</button>
+            </div>
+
+            <div class="pom-clock" aria-live="polite">
+              <svg class="pom-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="pom-ring__bg" cx="110" cy="110" r="100"/>
+                <circle class="pom-ring__fill" id="pom-ring-fill" cx="110" cy="110" r="100"/>
+              </svg>
+              <div class="pom-time" id="pom-display" aria-label="Timer display">25:00</div>
+              <div class="pom-label" id="pom-phase-label">Focus Time</div>
+            </div>
+
+            <div class="pom-controls">
+              <button class="btn btn--ghost btn--icon" id="pom-reset" aria-label="Reset timer">↺</button>
+              <button class="btn btn--primary btn--lg" id="pom-start" aria-label="Start timer">Start</button>
+              <button class="btn btn--ghost btn--icon" id="pom-skip" aria-label="Skip phase">⏭</button>
+            </div>
+
+            <div class="pom-sessions">
+              <span class="pom-sessions__label">Sessions today:</span>
+              <div class="pom-dots" id="pom-dots" aria-label="Completed sessions"></div>
+            </div>
+          </article>
+
+          <aside class="pomodoro-info reveal">
+            <article class="card">
+              <h2 class="card__title">Today's Stats</h2>
+              <dl class="pom-stats">
+                <div class="pom-stat">
+                  <dt>Sessions</dt>
+                  <dd id="pom-stat-sessions">0</dd>
+                </div>
+                <div class="pom-stat">
+                  <dt>Focus time</dt>
+                  <dd id="pom-stat-time">0 min</dd>
+                </div>
+                <div class="pom-stat">
+                  <dt>Breaks taken</dt>
+                  <dd id="pom-stat-breaks">0</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="card">
+              <h2 class="card__title">The Technique</h2>
+              <ol class="pom-steps">
+                <li>Choose a task to work on</li>
+                <li>Set the timer for 25 min</li>
+                <li>Work until the bell rings</li>
+                <li>Take a 5-min break</li>
+                <li>After 4 sessions, rest 15–30 min</li>
+              </ol>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ════ PAGE: SETTINGS ════ -->
+      <section class="page" id="page-settings" aria-label="Settings and profile" hidden>
+        <div class="page-header reveal">
+          <h1 class="page-title">Settings &amp; Profile</h1>
+        </div>
+
+        <div class="settings-layout">
+          <!-- Profile card -->
+          <article class="card profile-card reveal" aria-label="User profile">
+            <div class="profile-avatar" id="profile-avatar" aria-hidden="true">S</div>
+            <div class="profile-info">
+              <h2 class="profile-name" id="profile-display-name">Scholar</h2>
+              <p class="profile-email" id="profile-display-email">student@studyos.app</p>
+            </div>
+            <div class="profile-badge">Active</div>
+          </article>
+
+          <!-- Settings form -->
+          <article class="card reveal" aria-label="Profile settings">
+            <h2 class="card__title">Edit Profile</h2>
+            <form id="settings-form" class="settings-form" novalidate>
+              <div class="form-group">
+                <label for="set-name">Display Name <span aria-hidden="true">*</span></label>
+                <input type="text" id="set-name" placeholder="Your name" value="Scholar" required />
+                <span class="form-error" id="err-set-name"></span>
+              </div>
+              <div class="form-group">
+                <label for="set-email">Email <span aria-hidden="true">*</span></label>
+                <input type="email" id="set-email" placeholder="you@email.com" value="student@studyos.app" required />
+                <span class="form-error" id="err-set-email"></span>
+              </div>
+              <div class="form-group">
+                <label for="set-goal">Daily Study Goal (hours)</label>
+                <input type="number" id="set-goal" min="1" max="16" step="0.5" value="6" />
+              </div>
+              <div class="form-group toggle-row">
+                <label for="set-notifs">Enable notifications</label>
+                <label class="toggle-switch" aria-label="Enable notifications">
+                  <input type="checkbox" id="set-notifs" checked />
+                  <span class="toggle-switch__track"></span>
+                </label>
+              </div>
+              <div class="form-group toggle-row">
+                <label for="set-sounds">Timer sounds</label>
+                <label class="toggle-switch" aria-label="Timer sounds">
+                  <input type="checkbox" id="set-sounds" checked />
+                  <span class="toggle-switch__track"></span>
+                </label>
+              </div>
+              <button type="submit" class="btn btn--primary">Save Changes</button>
+            </form>
+          </article>
+
+          <!-- Danger zone -->
+          <article class="card card--danger reveal" aria-label="Data management">
+            <h2 class="card__title card__title--danger">Data Management</h2>
+            <p class="text-muted">Permanently delete all your tasks and study data. This cannot be undone.</p>
+            <button class="btn btn--danger" id="clear-data-btn">Clear All Data</button>
+          </article>
+        </div>
+      </section>
+
+    </main><!-- /main -->
+  </div><!-- /app -->
+
+  <script src="script.js"></script>
+</body>
+</html>
